@@ -1207,3 +1207,239 @@ body.resizing iframe, body.resizing .monaco-editor { pointer-events: none; }
 .ai-verdict { margin-top: 6px; }
 .tab-btn[data-badge]::after { content: attr(data-badge); margin-left: 4px; padding: 0 5px; border-radius: 8px; background: var(--accent-color, #4a9eff); color: #fff; font-size: 10px; font-weight: 600; }
 .ai-chip { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 3px 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-secondary); color: var(--muted); font-size: 12px; }
+
+/* Code / Visual mode toggle and Visual LaTeX Editor */
+.mode-toggle { display: inline-flex; align-items: center; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; background: var(--bg-primary); }
+.mode-btn { padding: 3px 10px; font-size: 12px; font-weight: 500; border: 0; background: transparent; color: var(--muted); cursor: pointer; line-height: 1.4; }
+.mode-btn:hover { color: var(--text-bright); background: var(--bg-hover); }
+.mode-btn.active { background: var(--accent-color); color: var(--on-accent); font-weight: 600; }
+
+.visual-editor { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; background: var(--bg-primary); color: var(--text-primary); overflow: auto; position: relative; }
+.ve-topbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 12px; background: var(--bg-secondary); border-bottom: 1px solid var(--border-color); }
+.ve-tgroup { display: inline-flex; align-items: center; gap: 2px; padding-right: 8px; border-right: 1px solid var(--border-color); }
+.ve-tgroup:last-child { border-right: 0; padding-right: 0; }
+.ve-tbtn { height: 26px; padding: 0 8px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--text-primary); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.ve-tbtn:hover { background: var(--bg-hover); color: var(--text-bright); border-color: var(--border-color); }
+.ve-tbtn.bold { font-weight: 700; }
+.ve-tbtn.italic { font-style: italic; font-family: Georgia, serif; }
+.ve-tbtn.underline { text-decoration: underline; }
+
+.ve-canvas { position: relative; width: 100%; max-width: 820px; margin: 0 auto; padding: 44px 28px 90px; display: flex; flex-direction: column; gap: 32px; }
+
+/* The page reads like paper: component lines stay hidden and show up, with a glow, only under the mouse or while editing. */
+.ve-header-card { border: 1px solid transparent; border-radius: 8px; background: transparent; overflow: hidden; transition: border-color .2s ease, background-color .2s ease, box-shadow .25s ease; }
+.ve-header-card:hover, .ve-header-card:focus-within { border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color)); background: var(--bg-secondary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 10%, transparent), 0 6px 18px rgba(0,0,0,0.08); }
+.ve-header-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; }
+.ve-header-toggle { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ve-header-toggle:hover { color: var(--text-bright); }
+.ve-header-title { color: var(--text-bright); font-weight: 500; }
+.ve-header-body { padding: 10px 12px 12px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px; }
+.ve-meta-field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.ve-meta-input { font-size: 13px; padding: 5px 8px; }
+
+/* Front matter as the PDF shows it: title and authors, no LaTeX tags. "Edit preamble" appears under the mouse. */
+.ve-front { position: relative; padding: 18px 10px 4px; text-align: center; border-radius: 8px; }
+.ve-front.ve-front-bare { min-height: 28px; padding: 0; }
+.ve-front-title { font-family: Georgia, 'Times New Roman', serif; font-size: 26px; line-height: 1.3; font-weight: 600; color: var(--text-bright); cursor: text; border-radius: 6px; padding: 2px 6px; }
+.ve-front-authors { margin-top: 10px; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; color: var(--text-primary); cursor: text; border-radius: 6px; padding: 2px 6px; }
+.ve-front-meta { margin-top: 6px; font-family: Georgia, 'Times New Roman', serif; font-size: 13.5px; line-height: 1.45; color: var(--muted); border-radius: 6px; padding: 2px 6px; }
+.ve-front-address { margin-top: 8px; }
+.ve-front-meta > div { font: inherit; color: inherit; }
+.ve-front-address > div + .ve-front-inst { margin-top: 6px; }
+.ve-front-when > div, .ve-front-when > span { display: inline; }
+.ve-front-edit { cursor: text; }
+.ve-front-edit:hover { background: color-mix(in srgb, var(--accent-color) 8%, transparent); }
+.ve-front .ve-front-ta { text-align: left; font-family: var(--font-mono, monospace); font-size: 12.5px; }
+.ve-front .ve-meta-input { text-align: center; margin: 2px 0; }
+.ve-front-latex { position: absolute; top: 0; right: 0; opacity: 0; transition: opacity .15s ease; }
+.ve-front:hover .ve-front-latex, .ve-front:focus-within .ve-front-latex, .ve-front-latex:focus-visible { opacity: 1; }
+@media (hover: none) { .ve-front-latex { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ve-front-latex { transition: none; } }
+
+.ve-block { position: relative; border-radius: 8px; padding: 6px 10px; border: 1px solid transparent; transition: border-color .2s ease, background-color .2s ease, box-shadow .25s ease; }
+/* Accent bar in the margin that grows from the middle when the block is revealed. */
+.ve-block::before { content: ''; position: absolute; left: -9px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--accent-color); opacity: 0; transform: scaleY(0); transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease; pointer-events: none; }
+.ve-block:hover, .ve-block:focus-within { border-color: color-mix(in srgb, var(--accent-color) 40%, var(--border-color)); background: color-mix(in srgb, var(--bg-secondary) 45%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 9%, transparent), 0 8px 22px rgba(0,0,0,0.08); }
+.ve-block:hover::before, .ve-block:focus-within::before, .ve-block.active::before { opacity: 1; transform: scaleY(1); }
+.ve-block.active { border-color: color-mix(in srgb, var(--accent-color) 65%, transparent); background: color-mix(in srgb, var(--bg-secondary) 55%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 14%, transparent), 0 8px 22px rgba(0,0,0,0.1); }
+.ve-block.ve-flash { animation: veFlash 1.6s ease; }
+@keyframes veFlash {
+  0% { box-shadow: 0 0 0 3px var(--warn, #f0c060); background: color-mix(in srgb, var(--warn, #f0c060) 18%, transparent); }
+  100% { box-shadow: none; }
+}
+
+.ve-block-label { display: flex; align-items: center; gap: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.ve-level-sel { border: 0; background: transparent; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; padding: 1px 4px; border-radius: 4px; }
+.ve-level-sel:hover { background: var(--bg-tertiary); color: var(--text-bright); }
+.ve-label-pill { font-size: 11px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--accent-color); background: color-mix(in srgb, var(--accent-color) 14%, transparent); padding: 1px 7px; border-radius: 999px; }
+
+.ve-editable { outline: none; min-height: 1.5em; word-break: break-word; color: var(--text-primary); }
+.ve-sc { font-variant: small-caps; font-variant-caps: small-caps; }
+.ve-cmd-textsf { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.ve-cmd-textsl { font-style: oblique; }
+.ve-cmd-textup, .ve-cmd-textrm, .ve-cmd-textnormal { font-style: normal; }
+.ve-cmd-textmd, .ve-cmd-textnormal { font-weight: normal; }
+.ve-cmd-mbox, .ve-cmd-hbox { white-space: nowrap; }
+.ve-cmd-textsuperscript { vertical-align: super; font-size: 0.75em; }
+.ve-cmd-textsubscript { vertical-align: sub; font-size: 0.75em; }
+.ve-para-text { font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.68; }
+.ve-heading-text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-weight: 700; color: var(--text-bright); line-height: 1.3; }
+.ve-heading-text.ve-lv-0, .ve-heading-text.ve-lv-1 { font-size: 24px; }
+.ve-heading-text.ve-lv-2 { font-size: 20px; }
+.ve-heading-text.ve-lv-3 { font-size: 17px; }
+.ve-heading-text.ve-lv-4 { font-size: 15.5px; }
+.ve-kw-text { font-size: 14.5px; line-height: 1.55; color: var(--text-primary); }
+
+.ve-tok { display: inline-block; vertical-align: baseline; border-radius: 5px; padding: 0 5px; margin: 0 1px; cursor: pointer; user-select: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 0.88em; line-height: 1.45; }
+/* Citations and references read as bold text of the paragraph; their color and chip show only under the mouse. */
+.ve-tok:is(.ve-tok-cite, .ve-tok-ref) { background: transparent; color: inherit; border: 1px solid transparent; margin: 0 -3px; font-family: inherit; font-size: 1em; font-weight: 700; transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease; }
+.ve-tok-cite:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--green, #2fd0a8) 18%, transparent); color: var(--green, #2fd0a8); border-color: color-mix(in srgb, var(--green, #2fd0a8) 45%, transparent); box-shadow: 0 1px 6px color-mix(in srgb, var(--green, #2fd0a8) 22%, transparent); }
+.ve-tok-ref:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent-color) 18%, transparent); color: var(--link, var(--accent-color)); border-color: color-mix(in srgb, var(--accent-color) 45%, transparent); box-shadow: 0 1px 6px color-mix(in srgb, var(--accent-color) 22%, transparent); }
+@media (hover: none) {
+  .ve-tok-cite { color: var(--green, #2fd0a8); border-color: color-mix(in srgb, var(--green, #2fd0a8) 45%, transparent); }
+  .ve-tok-ref { color: var(--link, var(--accent-color)); border-color: color-mix(in srgb, var(--accent-color) 45%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .ve-tok:is(.ve-tok-cite, .ve-tok-ref) { transition: none; } }
+.ve-tok-math { background: color-mix(in srgb, var(--bg-tertiary) 75%, transparent); border: 1px solid transparent; padding: 0 4px; font-size: 1em; color: var(--text-bright); }
+.ve-tok-math:hover { border-color: var(--accent-color); }
+.ve-tok-tex { background: var(--bg-tertiary); color: var(--muted); border: 1px solid var(--border-color); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px; }
+.ve-tok-space { padding: 0 2px; border-bottom: 1px dotted var(--muted); }
+
+.ve-card { border: 1px solid transparent; border-radius: 10px; background: transparent; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ve-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ve-card-kind { font-size: 12px; font-weight: 600; color: var(--text-bright); }
+.ve-card-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ve-card-btn { padding: 2px 8px; font-size: 11.5px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-tertiary); color: var(--text-primary); cursor: pointer; }
+.ve-card-btn:hover { background: var(--bg-hover); color: var(--text-bright); }
+.ve-width-sel { padding: 2px 6px; font-size: 11.5px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-tertiary); color: var(--text-primary); cursor: pointer; }
+
+.ve-caption-row { display: flex; align-items: center; gap: 8px; }
+.ve-caption-lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; color: var(--muted); flex-shrink: 0; }
+.ve-caption-input { flex: 1; min-width: 0; padding: 4px 8px; font-size: 13.5px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text-bright); transition: border-color .2s ease, background-color .2s ease; }
+.ve-caption-input:focus { outline: none; border-color: var(--accent-color); }
+
+.ve-table-scroll { overflow-x: auto; }
+.ve-table-grid { width: 100%; border-collapse: collapse; font-size: 13px; background: transparent; border-radius: 6px; overflow: hidden; transition: background-color .2s ease; }
+/* At rest only the horizontal rules show, like a printed table; the full grid appears with the block. */
+.ve-table-grid td, .ve-table-grid th { border: 1px solid transparent; border-bottom-color: color-mix(in srgb, var(--border-color) 70%, transparent); padding: 0; transition: border-color .2s ease; }
+.ve-tbl-ctrl-row th { background: var(--bg-secondary); padding: 2px 4px; }
+.ve-tbl-col-ctrls { display: flex; justify-content: center; gap: 4px; }
+.ve-tbl-col-ctrls button, .ve-tbl-row-ctrl-cell button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; padding: 1px 5px; border-radius: 4px; }
+.ve-tbl-col-ctrls button:hover, .ve-tbl-row-ctrl-cell button:hover { background: var(--bg-hover); color: var(--text-bright); }
+.ve-tbl-row-ctrl-cell { width: 44px; text-align: center; background: var(--bg-secondary); white-space: nowrap; }
+.ve-cell-input { width: 100%; min-width: 72px; border: 0; background: transparent; color: var(--text-primary); padding: 6px 8px; font-size: 13px; }
+.ve-cell-input:focus { outline: 2px solid var(--accent-color); outline-offset: -2px; background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-primary)); color: var(--text-bright); }
+.ve-tbl-head-row .ve-cell-input { font-weight: 700; color: var(--text-bright); background: color-mix(in srgb, var(--bg-tertiary) 45%, var(--bg-primary)); }
+.ve-tbl-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ve-tbl-tip { font-size: 11.5px; color: var(--muted); }
+
+.ve-fig-preview { display: flex; justify-content: center; align-items: center; padding: 10px; background: transparent; border: 1px solid transparent; border-radius: 6px; min-height: 90px; transition: border-color .2s ease, background-color .2s ease; }
+.ve-fig-img { max-width: 100%; max-height: 360px; height: auto; border-radius: 4px; background: #fff; }
+.ve-fig-loading, .ve-fig-badge { font-size: 12.5px; color: var(--muted); padding: 12px; }
+.ve-fig-badge.missing { color: var(--warn); }
+.ve-fig-clickable { cursor: pointer; }
+.ve-fig-img.ve-fig-drawn { max-height: none; padding: 4px; box-sizing: content-box; }
+.ve-fig-error { white-space: pre-wrap; text-align: center; }
+
+.ve-ref-count { font-size: 12px; color: var(--muted); margin-right: auto; }
+.ve-ref-list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.ve-ref-item { display: flex; align-items: baseline; gap: 10px; padding: 6px 8px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
+.ve-ref-item:hover { border-color: var(--accent-color); background: var(--bg-primary); }
+.ve-ref-text { flex: 1; min-width: 0; font-family: Georgia, "Times New Roman", serif; font-size: 14.5px; line-height: 1.5; color: var(--text-bright); overflow-wrap: anywhere; }
+.ve-ref-title { font-style: italic; }
+.ve-ref-meta { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.ve-ref-tag { font-size: 11px; color: var(--muted); border: 1px dashed var(--border-color); padding: 0 6px; border-radius: 999px; }
+.ve-ref-uncited .ve-ref-text { opacity: .55; }
+.ve-ref-editing { display: block; cursor: default; border-color: var(--accent-color); background: var(--bg-primary); }
+.ve-ref-file { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.ve-ref-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.ve-ref-error, .ve-ref-note { font-size: 12.5px; margin-top: 6px; }
+.ve-ref-error { color: var(--danger-color); }
+.ve-ref-note { color: var(--warn); }
+.ve-ref-empty { font-size: 13px; color: var(--muted); padding: 8px; }
+@media (prefers-reduced-motion: reduce) { .ve-ref-item { transition: none; } }
+
+.ve-math-display { padding: 12px; text-align: center; cursor: pointer; border-radius: 6px; background: var(--bg-primary); border: 1px solid transparent; overflow-x: auto; }
+.ve-math-display:hover { border-color: var(--accent-color); }
+.ve-math-edit-box { margin-top: 4px; }
+
+.ve-list-items { padding-left: 24px; display: flex; flex-direction: column; gap: 6px; }
+.ve-list-ed { font-family: Georgia, "Times New Roman", serif; font-size: 15.5px; line-height: 1.55; }
+
+.ve-raw-ta { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-primary); color: var(--text-bright); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; resize: vertical; }
+.ve-raw-ta:focus { outline: none; border-color: var(--accent-color); }
+.ve-raw-strip { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px; background: transparent; border: 1px dashed transparent; cursor: pointer; font-size: 12px; color: var(--muted); transition: border-color .2s ease, background-color .2s ease, color .2s ease; }
+.ve-raw-strip:hover { border-color: var(--accent-color); color: var(--text-bright); }
+
+/* Revealed state of a block (mouse over it, keyboard focus inside, or selected): lines and controls fade in. */
+.ve-card-actions, .ve-tbl-ctrl-row, .ve-tbl-row-ctrl-cell > *, .ve-tbl-foot { transition: opacity .2s ease; }
+.ve-block:not(:hover):not(:focus-within):not(.active) :is(.ve-card-actions, .ve-tbl-ctrl-row, .ve-tbl-row-ctrl-cell > *, .ve-tbl-foot) { opacity: 0; }
+.ve-tbl-ctrl-row th, .ve-tbl-row-ctrl-cell { transition: background-color .2s ease, border-color .2s ease; }
+.ve-block:not(:hover):not(:focus-within):not(.active) :is(.ve-tbl-ctrl-row th, .ve-tbl-row-ctrl-cell) { background: transparent; border-color: transparent; }
+.ve-block:is(:hover, :focus-within, .active) .ve-table-grid { background: var(--bg-primary); }
+.ve-block:is(:hover, :focus-within, .active) .ve-table-grid :is(td, th) { border-color: var(--border-color); }
+.ve-block:is(:hover, :focus-within, .active) .ve-fig-preview { border-color: var(--border-color); background: var(--bg-primary); }
+.ve-block:is(:hover, :focus-within, .active) .ve-caption-input { border-color: var(--border-color); background: var(--bg-primary); }
+.ve-block:is(:hover, :focus-within, .active) .ve-caption-input:focus { border-color: var(--accent-color); }
+.ve-block:is(:hover, :focus-within, .active) .ve-raw-strip { border-color: var(--border-color); background: var(--bg-secondary); }
+.ve-block:is(:hover, :focus-within, .active) .ve-raw-strip:hover { border-color: var(--accent-color); }
+
+/* Touch screens have no mouse over: keep every line and control visible there. */
+@media (hover: none) {
+  .ve-block :is(.ve-card-actions, .ve-tbl-ctrl-row, .ve-tbl-row-ctrl-cell > *, .ve-tbl-foot) { opacity: 1 !important; }
+  .ve-header-card, .ve-fig-preview, .ve-caption-input, .ve-table-grid :is(td, th) { border-color: var(--border-color) !important; }
+  .ve-raw-strip { border-color: var(--border-color); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ve-block, .ve-block::before, .ve-header-card, .ve-card-actions, .ve-tbl-foot, .ve-fig-preview, .ve-caption-input, .ve-raw-strip, .ve-table-grid, .ve-table-grid :is(td, th) { transition: none; }
+}
+
+/* Whole article: parts of other files read like the rest of the page; under the mouse they show their file name and open it on click. */
+.ve-tbtn.on { background: color-mix(in srgb, var(--accent-color) 16%, transparent); border-color: color-mix(in srgb, var(--accent-color) 45%, transparent); color: var(--text-bright); }
+.ve-foreign { position: relative; cursor: pointer; }
+.ve-foreign-body { pointer-events: none; }
+.ve-block.ve-foreign :is(.ve-card-actions, .ve-tbl-ctrl-row, .ve-tbl-row-ctrl-cell > *, .ve-tbl-foot) { opacity: 0 !important; }
+.ve-foreign::after { content: attr(data-file); position: absolute; top: -9px; right: 10px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 10px; font-size: 10.5px; font-weight: 600; font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text-bright); background: var(--bg-secondary); border: 1px solid color-mix(in srgb, var(--accent-color) 40%, var(--border-color)); opacity: 0; transform: translateY(3px); transition: opacity .18s ease, transform .18s ease; pointer-events: none; z-index: 2; }
+.ve-foreign:hover::after { opacity: 1; transform: none; }
+.ve-foreign-header:hover .ve-header-card { border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color)); background: var(--bg-secondary); }
+.ve-file-mark { display: flex; align-items: center; gap: 10px; margin: -14px 0; font-size: 10.5px; color: var(--muted); opacity: .35; cursor: pointer; transition: opacity .18s ease, color .18s ease; }
+.ve-file-mark::before, .ve-file-mark::after { content: ''; flex: 1; border-top: 1px dashed var(--border-color); }
+.ve-file-mark-name { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 70%; }
+.ve-file-mark:hover { opacity: 1; color: var(--text-bright); }
+.ve-file-mark.own { opacity: .7; color: var(--accent-color); cursor: default; }
+@media (hover: none) {
+  .ve-foreign::after { opacity: .85; transform: none; }
+  .ve-file-mark { opacity: .7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ve-foreign::after, .ve-file-mark { transition: none; }
+}
+.ve-raw-pill { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--bg-tertiary); color: var(--muted); }
+.ve-raw-summary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+.ve-float-bar { position: absolute; z-index: 30; display: flex; align-items: center; gap: 1px; padding: 2px 5px; height: 28px; border-radius: 7px; background: #1e2430; color: #f0f4f8; border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 6px 18px rgba(0,0,0,0.32); flex-wrap: nowrap; overflow-x: auto; max-width: calc(100% - 24px); }
+.ve-fbtn { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px; border: 0; border-radius: 4px; background: transparent; color: inherit; font-size: 11.5px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.ve-fbtn:hover { background: rgba(255,255,255,0.12); }
+.ve-fbtn.danger:hover { background: rgba(240, 100, 90, 0.25); color: #ff9c94; }
+.ve-ficon { font-size: 12px; opacity: 0.9; }
+
+.ve-pop { position: fixed; z-index: 3200; width: 340px; max-width: calc(100vw - 16px); background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 14px 36px rgba(0,0,0,0.42); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.ve-pop-wide { width: 420px; }
+.ve-pop-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--text-bright); }
+.ve-pop-close { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.ve-pop-close:hover { color: var(--text-bright); }
+.ve-pop-search { padding: 5px 8px; font-size: 13px; }
+.ve-pop-hint { font-size: 11.5px; color: var(--muted); }
+.ve-pop-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.ve-pop-row { text-align: left; padding: 7px 9px; border-radius: 6px; border: 1px solid transparent; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.ve-pop-row:hover, .ve-pop-row.active { border-color: var(--accent-color); background: var(--bg-hover); color: var(--text-bright); }
+.ve-pop-row-main { font-size: 12.5px; font-weight: 600; }
+.ve-pop-row-sub { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ve-pop-empty { padding: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+.ve-pop-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.ve-pop-upload { align-self: flex-start; font-size: 12px; padding: 4px 10px; }
+.ve-math-live-prev { min-height: 36px; padding: 8px; border-radius: 6px; background: var(--bg-primary); border: 1px solid var(--border-color); text-align: center; overflow-x: auto; }
+
+.ve-bottom-add { display: flex; gap: 8px; padding-top: 8px; }
+.ve-bottom-add .btn { font-size: 12px; padding: 5px 12px; }
+.ve-empty { padding: 36px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; }

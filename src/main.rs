@@ -144,6 +144,8 @@ async fn run() {
         .route(serve_katex)
         .route(serve_typst)
         .route(serve_typst_font)
+        .route(serve_harper)
+        .route(serve_harper_pt)
         .route(scholar_search)
         .route(serve_install_script)
         .route(serve_install_ps1)

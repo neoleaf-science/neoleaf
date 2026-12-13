@@ -463,9 +463,10 @@
 
   function refresh() {
     if (!bar) return;
-    const on = supported() && !hidden();
+    const visualOn = !!(window.VisualEditor && VisualEditor.isActive());
+    const on = supported() && !hidden() && !visualOn;
     bar.style.display = on ? '' : 'none';
-    if (toggleBtn) { toggleBtn.style.display = supported() ? '' : 'none'; toggleBtn.classList.toggle('on', !hidden()); }
+    if (toggleBtn) { toggleBtn.style.display = (supported() && !visualOn) ? '' : 'none'; toggleBtn.classList.toggle('on', !hidden()); }
     if (!on) { closePop(); closeMore(); return; }
     bar.querySelectorAll('[data-only="tex"]').forEach(b => { b.disabled = !isTex(); b.style.opacity = isTex() ? '' : '.35'; });
     fit();

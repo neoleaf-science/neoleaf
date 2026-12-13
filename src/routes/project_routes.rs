@@ -323,12 +323,25 @@ pub(crate) async fn collab_ws(cx: &Cx, upgrade: WebSocketUpgrade) -> Result<Resp
             return Ok(plain(503, "Collaborative editing unavailable"));
         }
     };
+    let (project_events, project_guard) = collab::project_events(&room_project).await;
 
     let user = session.user.clone();
     let sid = session.sid.clone();
     upgrade
         .max_message_size(4 * 1024 * 1024)
-        .on_upgrade(move |socket| collab::serve(socket, room, user, sid, can_edit, pid, conn))
+        .on_upgrade(move |socket| {
+            collab::serve(
+                socket,
+                room,
+                user,
+                sid,
+                can_edit,
+                pid,
+                project_events,
+                project_guard,
+                conn,
+            )
+        })
 }
 
 path_param!(pub item_id: String);

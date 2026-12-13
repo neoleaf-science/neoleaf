@@ -340,7 +340,7 @@
     toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
   }
 
-  window.PdfView = { show, setBusy, setSynctex, locate, textAt, refine, blobUrl: () => st.url, hasPdf: () => !!st.doc };
+  window.PdfView = { show, setBusy, setSynctex, locate, textAt, refine, blobUrl: () => st.url, hasPdf: () => !!st.doc, loadLib };
   window.addEventListener('editor-ready', () => {
     editor.addAction({
       id: 'ld.locate-in-pdf', label: T('Go to this point in the PDF'), contextMenuGroupId: 'navigation', contextMenuOrder: 1.5,

@@ -6,53 +6,88 @@
 // -------------------------------------------------------------
 let isAutoSyncing = false;
 let autoSyncTimer = null;
+let autoSyncPending = false;
+
+function withAutoSyncTabLock(work) {
+  if (!navigator.locks || typeof navigator.locks.request !== 'function') return work();
+  const user = typeof currentUser !== 'undefined' && currentUser ? currentUser : {};
+  const provider = typeof user.provider === 'string' ? user.provider : 'github';
+  const lockName = `neoleaf-auto-sync:${provider}:${projectId || ''}`;
+  return navigator.locks.request(lockName, { ifAvailable: true }, lock => lock ? work() : null);
+}
 
 async function performAutoSync() {
-  if (isAutoSyncing) return;
+  if (isAutoSyncing) { autoSyncPending = true; return; }
   if (conflictState !== null) {
     console.debug('Auto-sync skipped: conflict resolution in progress.');
     return;
   }
   if (!projectConfig || !projectConfig.autoSync) return;
 
-  isAutoSyncing = true;
   try {
-    // 1. Always check first whether the remote repository has changes
-    await checkGitStatus();
+    await withAutoSyncTabLock(async () => {
+      if (isAutoSyncing || !projectConfig || !projectConfig.autoSync) return;
+      isAutoSyncing = true;
+      try {
+        if (!window.BrowserGit || !(await BrowserGit.isCloned())) return;
 
-    const hasRemote = gitStatusState && (gitStatusState.behind > 0);
-    if (hasRemote) {
-      console.log('Auto-sync: remote changes detected. Running Git Pull...');
-      await gitPull();
-      if (conflictState !== null) {
-        console.warn('Auto-sync: conflict after Git Pull. Waiting for the user to resolve it.');
-        return;
-      }
-      await checkGitStatus();
-    }
+        // Persist the editor snapshot before fetching: otherwise a pull can replace unsaved text.
+        if (window.collabActive) {
+          if (typeof window.flushCollabLocal !== 'function' || !(await window.flushCollabLocal())) {
+            throw new Error('Could not save the current file in the browser.');
+          }
+        } else if (isDirty) {
+          await saveCurrentFile();
+          if (isDirty) throw new Error('Could not save the current file in the browser.');
+        }
 
-    // 2. Check whether there are local (in-browser) changes to push
-    if (isDirty) {
-      await saveCurrentFile();
-      await checkGitStatus();
-    }
+        if (typeof window.unresolvedGitMergeConflicts === 'function'
+          && (await window.unresolvedGitMergeConflicts()).length) {
+          updateStatus('error', T('Resolve the marked merge lines before syncing.'));
+          return;
+        }
 
-    const hasLocal = isDirty || (gitStatusState && (gitStatusState.ahead > 0 || gitStatusState.uncommitted_changes > 0));
-    if (hasLocal) {
-      console.log('Auto-sync: local changes detected. Running Git Push with date and time...');
-      const msg = formatDefaultCommitMsg();
-
-      if (window.BrowserGit && await BrowserGit.isCloned()) {
-        updateStatus('saving', 'Auto-sync: pushing local changes (Push)...');
-        await BrowserGit.push(msg);
-        updateStatus('saved', 'Auto-sync completed successfully!');
         await checkGitStatus();
+        const hasRemote = gitStatusState && gitStatusState.behind > 0;
+        if (hasRemote) {
+          let pullResult;
+          if (typeof window.autoPullOnOpen === 'function') pullResult = await window.autoPullOnOpen({ mergeLocalChanges: true });
+          else await gitPull();
+          if (conflictState !== null) return;
+          if (pullResult && pullResult.conflicts) return;
+          await checkGitStatus();
+          // Overlapping local and incoming changes need the existing review flow.
+          if (gitStatusState && gitStatusState.behind > 0) return;
+        }
+
+        // Do not publish a newer editor value that was typed while the network pull was running.
+        if (isDirty) return;
+        if (typeof window.unresolvedGitMergeConflicts === 'function'
+          && (await window.unresolvedGitMergeConflicts()).length) {
+          updateStatus('error', T('Resolve the marked merge lines before syncing.'));
+          return;
+        }
+        const status = await BrowserGit.status();
+        const hasLocal = status.uncommitted || (gitStatusState && gitStatusState.ahead > 0);
+        if (hasLocal) {
+          console.log('Auto-sync: local changes detected. Running Git Push...');
+          updateStatus('saving', 'Auto-sync: pushing local changes (Push)...');
+          if (status.uncommitted) await BrowserGit.push(formatDefaultCommitMsg());
+          else await BrowserGit.push();
+          updateStatus('saved', 'Auto-sync completed successfully!');
+          await checkGitStatus();
+        }
+      } finally {
+        isAutoSyncing = false;
+      if (autoSyncPending) {
+        autoSyncPending = false;
+        setTimeout(performAutoSync, 0);
       }
-    }
+      }
+    });
   } catch (err) {
     console.warn('Error during auto-sync:', err);
-  } finally {
-    isAutoSyncing = false;
+    updateStatus('error', T('Error syncing: ') + (err.message || err));
   }
 }
 
@@ -70,6 +105,10 @@ function initAutoSync() {
 }
 window.initAutoSync = initAutoSync;
 window.performAutoSync = performAutoSync;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') performAutoSync();
+});
+window.addEventListener('online', performAutoSync);
 
 // -------------------------------------------------------------
 // Manual sync by shortcut (Ctrl+S / Cmd+S: Pull & Push)
@@ -93,14 +132,22 @@ async function syncPullPush() {
       await saveCurrentFile();
     }
 
+    if (typeof window.unresolvedGitMergeConflicts === 'function'
+      && (await window.unresolvedGitMergeConflicts()).length) {
+      updateStatus('error', T('Resolve the marked merge lines before syncing.'));
+      return;
+    }
+
     // 2. Always check first whether the remote repository has changes
     await checkGitStatus();
 
     const hasRemote = gitStatusState && (gitStatusState.behind > 0);
     if (hasRemote) {
       updateStatus('saving', 'Pulling remote changes (Pull)...');
-      await gitPull();
-      if (conflictState !== null) {
+      const pullResult = typeof window.autoPullOnOpen === 'function'
+        ? await window.autoPullOnOpen({ mergeLocalChanges: true })
+        : await gitPull();
+      if (conflictState !== null || (pullResult && pullResult.conflicts)) {
         // Conflict detected in the pull: the conflict dialog was already opened by gitPull()
         return;
       }
@@ -111,6 +158,12 @@ async function syncPullPush() {
     if (isDirty) {
       await saveCurrentFile();
       await checkGitStatus();
+    }
+
+    if (typeof window.unresolvedGitMergeConflicts === 'function'
+      && (await window.unresolvedGitMergeConflicts()).length) {
+      updateStatus('error', T('Resolve the marked merge lines before syncing.'));
+      return;
     }
 
     const hasLocal = isDirty || (gitStatusState && (gitStatusState.ahead > 0 || gitStatusState.uncommitted_changes > 0));
@@ -139,6 +192,14 @@ async function syncPullPush() {
   }
 }
 window.syncPullPush = syncPullPush;
+
+window.addEventListener('collab-git-pushed', () => {
+  const notice = projectConfig && projectConfig.autoSync
+    ? T('A collaborator pushed changes. Pulling them now...')
+    : T('A collaborator pushed changes. Click Pull to update this project.');
+  if (typeof window.neoToast === 'function') window.neoToast(notice);
+  if (projectConfig && projectConfig.autoSync) performAutoSync();
+});
 
 window.addEventListener('keydown', function (e) {
   if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {

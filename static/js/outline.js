@@ -226,7 +226,10 @@
   let timer = null, seq = 0;
 
   function goto(item) {
-    const reveal = () => { editor.revealLineInCenter(item.line); editor.setPosition({ lineNumber: item.line, column: 1 }); editor.focus(); };
+    const reveal = () => {
+      if (window.VisualEditor && VisualEditor.isActive() && VisualEditor.revealLine(item.line)) return;
+      editor.revealLineInCenter(item.line); editor.setPosition({ lineNumber: item.line, column: 1 }); editor.focus();
+    };
     if (item.path === currentFileId) { reveal(); return; }
     if (window.FT && FT.openPath) FT.openPath(item.path);
     const t0 = Date.now();

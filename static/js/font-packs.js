@@ -185,8 +185,16 @@ async function composeBundle(families, manifest) {
   return composedBundle.url;
 }
 
-// Initialize texlive-wasm / BusyTeX WebAssembly Engine (one engine per set of font families)
-async function getTexliveEngine(families = []) {
+// Initialize texlive-wasm / BusyTeX WebAssembly Engine (one engine per set of font families).
+// Serialized: two callers at once (the main compilation and a figure preview) must not create two engines.
+let engineLock = Promise.resolve();
+function getTexliveEngine(families = []) {
+  const run = engineLock.then(() => createTexliveEngine(families));
+  engineLock = run.catch(() => {});
+  return run;
+}
+
+async function createTexliveEngine(families) {
   const key = families.join(',');
   if (texliveEngine && key === engineFamilyKey) return texliveEngine;
   if (texliveEngine) { try { await texliveEngine.dispose(); } catch (_) {} texliveEngine = null; }
@@ -231,6 +239,14 @@ async function getTexliveEngine(families = []) {
     bundleUrl,
     allowUnverifiedAssets: true
   });
+  // One compilation at a time on the engine: the Visual editor's figure previews share it with the main compilation.
+  const rawCompile = texliveEngine.compile.bind(texliveEngine);
+  let chain = Promise.resolve();
+  texliveEngine.compile = opts => {
+    const run = chain.then(() => rawCompile(opts));
+    chain = run.catch(() => {});
+    return run;
+  };
   engineFamilyKey = key;
   isTexliveLoading = false;
   return texliveEngine;

@@ -94,6 +94,10 @@ pub(super) fn editor_pane() -> &'static str {
             <div class="editor-tab-wrapper" style="display: flex; align-items: center; background: var(--bg-secondary); border-bottom: 1px solid var(--border-color);">
                 <div id="tab-bar" class="tab-bar" style="flex: 1; border-bottom: none; min-width: 0;"></div>
                 <div style="display: flex; align-items: center; padding: 0 8px; flex-shrink: 0; gap: 6px;">
+                    <div id="editor-mode-toggle" class="mode-toggle" style="display:none" role="group" aria-label="Editor mode">
+                        <button type="button" id="mode-code-btn" class="mode-btn active" onclick="VisualEditor.setMode('code')" title="Edit raw LaTeX source">Code</button>
+                        <button type="button" id="mode-visual-btn" class="mode-btn" onclick="VisualEditor.setMode('visual')" title="Edit visually without raw LaTeX">Visual</button>
+                    </div>
                     <button id="toolbar-toggle-btn" class="btn" style="display:none" title="Show or hide the toolbar" aria-label="Show or hide the toolbar">Aa</button>
                     <button id="blame-toggle-btn" class="btn btn-blame" onclick="toggleGitBlame()" title="Show or hide Git Blame history per line">
                         <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/></svg>
@@ -106,6 +110,7 @@ pub(super) fn editor_pane() -> &'static str {
             <div class="editor-workspace" style="display: flex; flex: 1; min-height: 0; position: relative; overflow: hidden;">
                 <div id="blame-gutter" class="blame-gutter" style="display: none;"></div>
                 <div id="monaco-container" style="flex: 1; min-width: 0; height: 100%;"></div>
+                <div id="visual-editor" class="visual-editor" style="display: none;" data-no-i18n></div>
             </div>
         </section>
 
@@ -124,6 +129,7 @@ pub(super) fn pdf_panel() -> &'static str {
                     <button id="tab-preview-btn" class="tab-btn" style="display:none" onclick="switchTab('preview')" title="Markdown preview">👁️ Preview</button>
                     <button id="tab-map-btn" class="tab-btn" onclick="switchTab('map')" title="Project map (experiment)">🗺️ Map</button>
                     <button id="tab-search-btn" class="tab-btn" onclick="switchTab('search')" title="Search and replace in the project (Ctrl+Shift+F)">🔍 Search</button>
+                    <button id="tab-grammar-btn" class="tab-btn" onclick="switchTab('grammar')" title="Grammar check across all project files">✍️ Grammar <span id="grammar-badge" style="display: none; background: var(--accent-color); color: var(--on-accent); padding: 1px 6px; border-radius: 10px; font-size: 10px; margin-left: 4px;"></span></button>
                     <button id="tab-refs-btn" class="tab-btn" onclick="switchTab('refs')" title="Search papers and insert references (BibTeX)">📚 References</button>
                     <button id="tab-comments-btn" class="tab-btn" onclick="switchTab('comments')">
                         💬 Comments <span id="comments-badge" style="display: none; background: var(--accent-color); color: var(--on-accent); padding: 1px 6px; font-size: 10px; margin-left: 4px;"></span>
@@ -154,6 +160,9 @@ pub(super) fn pdf_panel() -> &'static str {
 
             <!-- Search and replace in the project -->
             <div id="search-container" class="comments-container"></div>
+
+            <!-- Grammar findings across all project files -->
+            <div id="grammar-container" class="comments-container"></div>
 
             <!-- References: article search and citations -->
             <div id="refs-container" class="comments-container"></div>

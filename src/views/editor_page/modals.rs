@@ -148,6 +148,9 @@ pub(super) fn project_tab_settings() -> &'static str {
                     <div class="modal-hint" style="margin-left: 24px; margin-top: 4px; font-size: 11px;">
                         First checks whether the remote repository has changes (pull), and if there are local changes in the browser, pushes them with date and time.
                     </div>
+                    <div class="modal-hint" style="margin-left: 24px; margin-top: 4px; font-size: 11px;">
+                        This setting is personal to your account and this project, and is stored in this browser.
+                    </div>
                 </div>
                 <div class="form-group" style="margin-top: 12px; margin-bottom: 12px; padding: 12px; background: var(--bg-secondary); border-radius: 6px; border: 1px solid var(--border-color);">
                     <label class="check" style="font-weight: 500; margin-bottom: 6px;">

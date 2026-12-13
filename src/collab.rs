@@ -111,9 +111,62 @@ impl Drop for PeerGuard {
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 static ROOMS: OnceLock<Mutex<HashMap<String, Arc<Room>>>> = OnceLock::new();
+static PROJECT_EVENTS: OnceLock<Mutex<HashMap<String, Arc<ProjectEvents>>>> = OnceLock::new();
 
 fn rooms() -> &'static Mutex<HashMap<String, Arc<Room>>> {
     ROOMS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn project_events_map() -> &'static Mutex<HashMap<String, Arc<ProjectEvents>>> {
+    PROJECT_EVENTS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+pub struct ProjectEvents {
+    tx: broadcast::Sender<Out>,
+    connections: std::sync::atomic::AtomicU64,
+}
+
+/// Keeps one short-lived project-level event channel while editors are connected.
+pub struct ProjectEventsGuard(String, Arc<ProjectEvents>);
+
+impl Drop for ProjectEventsGuard {
+    fn drop(&mut self) {
+        if self.1.connections.fetch_sub(1, Ordering::SeqCst) != 1 {
+            return;
+        }
+        let key = self.0.clone();
+        let events = self.1.clone();
+        tokio::spawn(async move {
+            let mut map = project_events_map().lock().await;
+            if events.connections.load(Ordering::SeqCst) == 0
+                && map
+                    .get(&key)
+                    .is_some_and(|current| Arc::ptr_eq(current, &events))
+            {
+                map.remove(&key);
+            }
+        });
+    }
+}
+
+/// Subscribes one authorized editor connection to transient events for its project.
+pub async fn project_events(project: &str) -> (Arc<ProjectEvents>, ProjectEventsGuard) {
+    let mut map = project_events_map().lock().await;
+    let events = map
+        .entry(project.to_lowercase())
+        .or_insert_with(|| {
+            let (tx, _) = broadcast::channel(BROADCAST_CAPACITY);
+            Arc::new(ProjectEvents {
+                tx,
+                connections: std::sync::atomic::AtomicU64::new(0),
+            })
+        })
+        .clone();
+    events.connections.fetch_add(1, Ordering::SeqCst);
+    (
+        events.clone(),
+        ProjectEventsGuard(project.to_lowercase(), events),
+    )
 }
 
 #[derive(Clone)]
@@ -262,6 +315,7 @@ struct Limits {
     window_bytes: usize,
     last_reject: Option<Instant>,
     last_aw: Option<Instant>,
+    last_git_notice: Option<Instant>,
 }
 
 impl Limits {
@@ -271,6 +325,7 @@ impl Limits {
             window_bytes: 0,
             last_reject: None,
             last_aw: None,
+            last_git_notice: None,
         }
     }
 
@@ -364,6 +419,7 @@ async fn handle_binary(
 /// Handles a JSON control message (awareness, lock, unlock, seeded) from a peer.
 async fn handle_text(
     room: &Arc<Room>,
+    project_events: &Arc<ProjectEvents>,
     id: u64,
     can_edit: bool,
     text: &str,
@@ -389,6 +445,19 @@ async fn handle_text(
         }
         Some(k @ ("lock" | "unlock")) => handle_lock(room, id, can_edit, k).await,
         Some("seeded") => handle_seeded(room, id).await,
+        Some("git-pushed") if can_edit => {
+            if lim
+                .last_git_notice
+                .is_some_and(|t| t.elapsed() < Duration::from_secs(3))
+            {
+                return Flow::Next;
+            }
+            lim.last_git_notice = Some(Instant::now());
+            let _ = project_events.tx.send(Out::Text {
+                from: id,
+                text: json!({ "t": "git-pushed" }).to_string(),
+            });
+        }
         _ => {}
     }
     Flow::Next
@@ -496,9 +565,12 @@ pub async fn serve(
     sid: String,
     mut can_edit: bool,
     project: String,
+    project_events: Arc<ProjectEvents>,
+    project_guard: ProjectEventsGuard,
     conn: ConnGuard,
 ) {
     let _conn = conn;
+    let _project_guard = project_guard;
     let id = NEXT_ID.fetch_add(1, Ordering::SeqCst);
     // the e-mail stays here (transaction origin) and is never sent to other people
     let email = user.email.clone().unwrap_or_else(|| {
@@ -516,6 +588,7 @@ pub async fn serve(
 
     // Subscribe before taking the state snapshot, so no updates are lost in between.
     let mut rx = room.tx.subscribe();
+    let mut project_rx = project_events.tx.subscribe();
     let (others, role, lock0): (Vec<Value>, Role, Option<(u64, String)>) = {
         let mut inner = room.inner.lock().await;
         if inner.closed || inner.peers.len() >= MAX_PEERS_PER_ROOM {
@@ -572,7 +645,7 @@ pub async fn serve(
                             if !lim.spend(data.len()) { break; }
                             handle_binary(&mut socket, &room, id, can_edit, &email, &data, &mut lim).await
                         }
-                        Message::Text(text) => handle_text(&room, id, can_edit, text.as_str(), &mut lim).await,
+                        Message::Text(text) => handle_text(&room, &project_events, id, can_edit, text.as_str(), &mut lim).await,
                         Message::Close(_) => Flow::Stop,
                         _ => Flow::Next,
                     };
@@ -580,6 +653,15 @@ pub async fn serve(
                 }
                 out = rx.recv() => {
                     if forward_broadcast(&mut socket, &room, id, out).await == Flow::Stop { break; }
+                }
+                event = project_rx.recv() => {
+                    match event {
+                        Ok(Out::Text { from, text }) if from != id => {
+                            if !send(&mut socket, Message::text(text)).await { break; }
+                        }
+                        Err(broadcast::error::RecvError::Closed) => break,
+                        _ => {}
+                    }
                 }
                 _ = tick.tick() => {
                     // also for people who only listen: the session and the access to the project are checked again

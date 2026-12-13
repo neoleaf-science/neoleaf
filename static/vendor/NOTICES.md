@@ -62,7 +62,23 @@ see its `NOTICE`). They are downloaded by the same script into `static/typst/fon
 - **DejaVu Sans Mono**: fonts (c) Bitstream, Inc. (Bitstream Vera) and Tavmjong Bah (Arev), changes in the public domain; the Bitstream Vera license.
 The full texts are in <https://github.com/typst/typst-assets/blob/v0.15.1/NOTICE>.
 
+## Harper.js (`static/harper/`)
+
+Harper.js 3.2.0 (Apache-2.0, Automattic and contributors) is the English grammar checker, published as an npm package and downloaded by
+`scripts/fetch_harper_assets.py` after the pinned SHA-512 integrity check. NeoLeaf serves the slim WebAssembly runtime and its JavaScript modules
+from its own origin; the package's `LICENSE` is kept with those files.
+
 The Typst packages a document imports (`@preview/...`) are downloaded by the browser from packages.typst.org, each with the license its author chose.
+
+## Harper pt-BR runtime (`static/harper-pt/`)
+
+The Portuguese build of Harper (the fork `tassiovirginio/harper`, branch `portuguese-local-fixes`, Apache-2.0) is compiled from source by
+`scripts/build_harper_pt.sh` into `static/harper-pt/1.0.0/` (module JS, WebAssembly, the imported rules pack and the Apache license). It is **not** an npm
+artifact: the build writes `manifest.json` with SHA-256 of every file, and `scripts/test_harper_pt_wasm.mjs` refuses to finish unless the runtime lints
+Portuguese and keeps English working. The imported style rules (`pt-rules.weirpack`, ~3,200) and the optional extended vocabulary behind the fork's
+`pt_extended_dictionary` feature derive from **LanguageTool** pt-BR data (LGPL-2.1, https://languagetool.org, contributors listed upstream). The browser
+runtime embeds only the small seed vocabulary: Portuguese spelling stays with the hunspell dictionaries described above, so the LGPL-derived word list is
+not hosted here; only the rules pack ships, kept as a conversion of LanguageTool rule data and redistributed under the same LGPL terms with this notice.
 
 ## Badness (`badness-engine.js`, `badness-engine_bg.wasm`)
 Built by `scripts/build_badness_vendor.sh` from `tools/badness-wasm` (a small shim written for NeoLeaf) and **Badness** at commit `cf35528c63f008c3ea47de1f31426058e7b479e1`

@@ -102,6 +102,7 @@
       });
 
       console.log('Git push finished successfully:', res);
+      if (typeof window.collabAnnounceGitPush === 'function') window.collabAnnounceGitPush();
       return res;
     },
 

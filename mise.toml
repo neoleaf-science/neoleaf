@@ -149,6 +149,16 @@ description = "Download the Typst compiler in WebAssembly and the fonts Typst sh
 outputs = ["static/typst/typst_ts_web_compiler_bg.wasm", "static/typst/manifest.json"]
 run = "python3 scripts/fetch_typst_assets.py"
 
+[tasks.harper]
+description = "Download the pinned Harper.js English grammar checker for the browser, verified"
+outputs = ["static/harper/3.2.0/harper_wasm_slim_bg.wasm", "static/harper/3.2.0/manifest.json"]
+run = "python3 scripts/fetch_harper_assets.py"
+
+[tasks."harper-pt"]
+description = "Build the Portuguese Harper WebAssembly runtime from the harper fork (HARPER_FORK, default ~/Desenvolvimento/harper-ptbr; rules from HARPER_PT_RULES) and verify it lints pt-BR"
+outputs = ["static/harper-pt/1.0.0/harper_wasm_slim_bg.wasm", "static/harper-pt/1.0.0/manifest.json"]
+run = "bash scripts/build_harper_pt.sh"
+
 [tasks.lualatex]
 description = "Download LuaLaTeX in WebAssembly and the texmf-core-lualatex package"
 outputs = ["static/texlive/lualatex/emscripten/lualatex.wasm", "static/texlive/texmf-core-lualatex.tar.gz"]

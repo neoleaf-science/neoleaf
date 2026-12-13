@@ -253,6 +253,8 @@ async function recompileLatex(ev) {
     compileBtn.disabled = true;
   }
 
+  if (window.VisualEditor) VisualEditor.flush();
+
   // Ensure content is saved first to the local clone
   if (isDirty) {
     await saveCurrentFile();

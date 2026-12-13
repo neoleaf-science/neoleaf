@@ -43,6 +43,97 @@
     return ops;
   }
 
+  /** Three-way, line-based merge. Independent line hunks combine; overlapping hunks keep both versions in markers. */
+  function mergeThreeWayLines(baseText, localText, remoteText) {
+    if (localText === remoteText) return { text: localText, conflicts: 0 };
+    if (localText === baseText) return { text: remoteText, conflicts: 0 };
+    if (remoteText === baseText) return { text: localText, conflicts: 0 };
+    const base = baseText === '' ? [] : baseText.split('\n');
+    const hunks = (sideText, side) => {
+      const out = [];
+      let line = 0, hunk = null;
+      const flush = () => { if (hunk) out.push({ ...hunk, side }); hunk = null; };
+      for (const op of lineDiff(baseText, sideText)) {
+        if (op.t === ' ') { flush(); line++; }
+        else {
+          if (!hunk) hunk = { start: line, end: line, lines: [] };
+          if (op.t === '-') { line++; hunk.end = line; }
+          else hunk.lines.push(op.s);
+        }
+      }
+      flush();
+      return out;
+    };
+    const local = hunks(localText, 'local'), remote = hunks(remoteText, 'remote');
+    const overlaps = (a, b) => {
+      if (a.start === a.end && b.start === b.end) return a.start === b.start;
+      if (a.start === a.end) return a.start >= b.start && a.start <= b.end;
+      if (b.start === b.end) return b.start >= a.start && b.start <= a.end;
+      return Math.max(a.start, b.start) < Math.min(a.end, b.end);
+    };
+    const links = new Map();
+    for (let i = 0; i < local.length; i++) for (let j = 0; j < remote.length; j++) {
+      if (overlaps(local[i], remote[j])) {
+        if (!links.has(i)) links.set(i, new Set());
+        links.get(i).add(j);
+      }
+    }
+    const groupedLocal = new Set(), groupedRemote = new Set(), events = [];
+    for (const [firstLocal, firstRemote] of links) {
+      if (groupedLocal.has(firstLocal)) continue;
+      const li = new Set(), ri = new Set(firstRemote);
+      const queue = [firstLocal];
+      while (queue.length) {
+        const i = queue.pop();
+        if (li.has(i)) continue;
+        li.add(i);
+        for (let j = 0; j < remote.length; j++) {
+          if (![...li].some(k => overlaps(local[k], remote[j]))) continue;
+          ri.add(j);
+          for (let k = 0; k < local.length; k++) {
+            if (!li.has(k) && overlaps(local[k], remote[j])) queue.push(k);
+          }
+        }
+      }
+      li.forEach(i => groupedLocal.add(i)); ri.forEach(j => groupedRemote.add(j));
+      const ls = [...li].map(i => local[i]), rs = [...ri].map(i => remote[i]);
+      events.push({ kind: 'overlap', start: Math.min(...ls.map(h => h.start), ...rs.map(h => h.start)), end: Math.max(...ls.map(h => h.end), ...rs.map(h => h.end)), local: ls, remote: rs });
+    }
+    local.forEach((h, i) => { if (!groupedLocal.has(i)) events.push({ kind: 'single', ...h }); });
+    remote.forEach((h, i) => { if (!groupedRemote.has(i)) events.push({ kind: 'single', ...h }); });
+    events.sort((a, b) => a.start - b.start || a.end - b.end);
+
+    const renderSide = (start, end, changes) => {
+      const out = [];
+      let pos = start;
+      changes.sort((a, b) => a.start - b.start || a.end - b.end);
+      for (const h of changes) {
+        out.push(...base.slice(pos, h.start), ...h.lines);
+        pos = h.end;
+      }
+      out.push(...base.slice(pos, end));
+      return out;
+    };
+    const out = [];
+    let pos = 0, conflicts = 0;
+    for (const event of events) {
+      out.push(...base.slice(pos, event.start));
+      if (event.kind === 'single') out.push(...event.lines);
+      else {
+        const ours = renderSide(event.start, event.end, event.local);
+        const theirs = renderSide(event.start, event.end, event.remote);
+        if (ours.join('\n') === theirs.join('\n')) out.push(...ours);
+        else {
+          conflicts++;
+          out.push('<<<<<<< Your changes', ...ours, '=======', ...theirs, '>>>>>>> Pulled changes');
+        }
+      }
+      pos = event.end;
+    }
+    out.push(...base.slice(pos));
+    return { text: out.join('\n'), conflicts };
+  }
+
   /** Only the changed lines with 3 of context; long equal stretches become "⋯ N identical lines". */
   function withContext(ops, ctx = 3) {
     const keep = new Array(ops.length).fill(false);
@@ -192,7 +283,7 @@
     catch (_) { return await BrowserGit.compare({ fetch: false }); } // offline: compare with what was already downloaded
   }
 
-  window.GitReview = { lineDiff, withContext, describe };
+  window.GitReview = { lineDiff, withContext, describe, mergeThreeWayLines };
   window.neoToast = neoToast;
   // internals for the other parts (git-review-modals.js, git-review-open.js)
   window.__GR = { $, esc, tr, ensureStyle, renderInto, isInternal, compareSafe, describe, localPaths, neoToast };

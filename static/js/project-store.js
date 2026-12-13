@@ -103,11 +103,31 @@
   }
   // the dictionaries of the spell check (spellcheck-dicts.js has the same list)
   const SPELL_LANGUAGES = ['auto', 'pt-BR', 'pt-PT', 'en-US', 'en-GB', 'es-ES', 'fr-FR', 'it-IT', 'de-DE'];
-  const DEFAULT_CONFIG = { mainFile: 'main.tex', engine: 'wasm-texlive', autoInstall: true, autoSync: false, autoSyncInterval: 5, spellCheck: true, spellLanguage: 'auto', styleCheck: true, formatWrap: 'reflow', formatLineWidth: 80 };
+  const DEFAULT_CONFIG = { mainFile: 'main.tex', engine: 'wasm-texlive', autoInstall: true, autoSync: true, autoSyncInterval: 5, spellCheck: true, spellLanguage: 'auto', styleCheck: true, formatWrap: 'reflow', formatLineWidth: 80 };
   const FORMAT_WRAPS = ['reflow', 'sentence', 'semantic', 'preserve'];
 
+  function autoSyncKey() {
+    const user = (typeof currentUser !== 'undefined' && currentUser) || {};
+    const provider = typeof user.provider === 'string' ? user.provider : 'github';
+    const account = String(user.id || user.login || 'anonymous');
+    const project = typeof projectId !== 'undefined' ? String(projectId) : 'unknown-project';
+    return `neoleaf.autoSync.v1.${encodeURIComponent(provider)}.${encodeURIComponent(account)}.${encodeURIComponent(project)}`;
+  }
+
+  function autoSyncPreferences() {
+    const saved = lsGet(autoSyncKey(), {});
+    return {
+      autoSync: typeof saved.autoSync === 'boolean' ? saved.autoSync : true,
+      autoSyncInterval: Math.max(1, Math.min(1440, parseInt(saved.autoSyncInterval, 10) || 5)),
+    };
+  }
+
   async function loadConfig() {
-    const cfg = { ...DEFAULT_CONFIG, ...lsGet('neoleaf.globalConfig', {}), ...((await readJson('.neoleaf/config.json')) || {}) };
+    const globalConfig = lsGet('neoleaf.globalConfig', {});
+    const projectConfig = (await readJson('.neoleaf/config.json')) || {};
+    const syncPreferences = autoSyncPreferences();
+    // Auto-sync is personal, so a versioned project setting must never enable or disable it for collaborators.
+    const cfg = { ...DEFAULT_CONFIG, ...globalConfig, ...projectConfig, ...syncPreferences };
     if (!validEngine(cfg.engine)) cfg.engine = DEFAULT_CONFIG.engine;
     if (!validMainFile(cfg.mainFile)) cfg.mainFile = DEFAULT_CONFIG.mainFile;
     if (typeof cfg.spellCheck !== 'boolean') cfg.spellCheck = DEFAULT_CONFIG.spellCheck;
@@ -122,9 +142,13 @@
   async function saveConfig(p) {
     if (!validEngine(p.engine)) throw new Error('Invalid compilation engine');
     if (!validMainFile(p.mainFile)) throw new Error('Invalid main file (use a .tex, .mkiv, .mkxl or .typ file)');
+    const sync = autoSyncPreferences();
+    if (typeof p.autoSync === 'boolean') sync.autoSync = p.autoSync;
+    if (p.autoSyncInterval !== undefined) sync.autoSyncInterval = Math.max(1, Math.min(1440, parseInt(p.autoSyncInterval, 10) || 5));
+    lsSet(autoSyncKey(), sync);
+
     const cfg = {
       version: 1, mainFile: p.mainFile, engine: p.engine, autoInstall: p.autoInstall !== false,
-      autoSync: !!p.autoSync, autoSyncInterval: Math.max(1, Math.min(1440, parseInt(p.autoSyncInterval, 10) || 5)),
       spellCheck: p.spellCheck !== false,
       spellLanguage: SPELL_LANGUAGES.includes(p.spellLanguage) ? p.spellLanguage : 'auto',
       styleCheck: p.styleCheck !== false,
@@ -134,7 +158,7 @@
     // a project rule, never a personal default: kept when the settings window (which does not know it) saves
     const ai = p.ai !== undefined ? p.ai : ((await readJson('.neoleaf/config.json')) || {}).ai;
     if (ai === 'off' && p.scope !== 'global') cfg.ai = 'off';
-    if (p.scope === 'global') lsSet('neoleaf.globalConfig', { engine: cfg.engine, autoInstall: cfg.autoInstall, autoSync: cfg.autoSync, autoSyncInterval: cfg.autoSyncInterval, spellCheck: cfg.spellCheck, spellLanguage: cfg.spellLanguage, styleCheck: cfg.styleCheck, formatWrap: cfg.formatWrap, formatLineWidth: cfg.formatLineWidth });
+    if (p.scope === 'global') lsSet('neoleaf.globalConfig', { engine: cfg.engine, autoInstall: cfg.autoInstall, spellCheck: cfg.spellCheck, spellLanguage: cfg.spellLanguage, styleCheck: cfg.styleCheck, formatWrap: cfg.formatWrap, formatLineWidth: cfg.formatLineWidth });
     else await writeJson('.neoleaf/config.json', cfg);
     return { success: true };
   }

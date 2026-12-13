@@ -54,10 +54,14 @@ pub(super) fn script_tags() -> &'static str {
     <script src="/static/js/mindmap.js"></script>
     <script src="/static/js/spellcheck-dicts.js"></script>
     <script src="/static/js/spellcheck.js"></script>
+    <script src="/static/js/grammarcheck.js"></script>
     <script src="/static/js/badness.js"></script>
     <script src="/static/js/ci-workflow.js"></script>
     <script src="/static/js/submission.js"></script>
     <script src="/static/js/math-preview.js"></script>
+    <script src="/static/js/visual-parser.js"></script>
+    <script src="/static/js/visual-figure-preview.js"></script>
+    <script src="/static/js/visual-editor.js"></script>
     <script src="/static/js/project-tools.js"></script>
 {{AI_SCRIPTS}}"##
 }
@@ -95,6 +99,7 @@ pub(super) fn inline_script() -> &'static str {
             if (!fileName) fileName = fileId;
             if (fileId === currentFileId) return;
             if (window.Tabs) Tabs.saveState();          // cursor and scroll of the file being left
+            if (window.VisualEditor) VisualEditor.flush();
             if (window.collabStop) collabStop();
             if (isDirty) await saveCurrentFile();
 

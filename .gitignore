@@ -29,6 +29,7 @@ static/texlive/texmf-core-lualatex.tar.gz
 
 # gerados por scripts/fetch_typst_assets.py (mise run typst)
 static/typst/
+static/harper/
 
 __pycache__/
 *.pyc
@@ -43,3 +44,4 @@ tlcache/
 # Pyodide (Python em WebAssembly), gerado por scripts/fetch_pyodide.py
 static/pyodide/
 tools/badness-wasm/target/
+static/harper-pt/

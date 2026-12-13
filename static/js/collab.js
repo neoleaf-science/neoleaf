@@ -199,6 +199,9 @@
       case 'error':
         status('error', m.error || 'Error saving');
         break;
+      case 'git-pushed':
+        window.dispatchEvent(new CustomEvent('collab-git-pushed'));
+        break;
       case 'reset':
         // the project was reset to what is on GitHub: reload to open the new text
         // (whoever requested the reset reloads on their own, after also resetting the browser clone)
@@ -217,6 +220,12 @@
     b.set(update, 1);
     ws.send(b);
   }
+
+  window.collabAnnounceGitPush = function () {
+    if (!canEdit || !synced || !ws || ws.readyState !== WebSocket.OPEN) return false;
+    ws.send(JSON.stringify({ t: 'git-pushed' }));
+    return true;
+  };
 
   // ---------------------------------------------------------------- Yjs <-> Monaco binding
 
@@ -246,19 +255,21 @@
   /** Writes the editor text to the local clone (BrowserGit): the only place where the project is saved. */
   function saveLocalNow() {
     clearTimeout(saveTimer);
-    if (!window.BrowserGit || !room || typeof editor === 'undefined' || !editor) return;
+    if (!window.BrowserGit || !room || typeof editor === 'undefined' || !editor) return Promise.resolve(false);
     const val = editor.getValue();
     const stat = authorStat, aiPart = aiStat;
     authorStat = { added: 0, removed: 0, preview: '', since: '' };
     aiStat = { added: 0, removed: 0, preview: '', since: '', ai: null };
     const file = room;
-    BrowserGit.writeFile(file, val).then(async () => {
+    return BrowserGit.writeFile(file, val).then(async () => {
       if ((stat.added || stat.removed) && window.Project) await Project.recordAuthorship({ fileId: file, file: file.split('/').pop(), ...stat });
       if (aiPart.ai && (aiPart.added || aiPart.removed) && window.Project) await Project.recordAuthorship({ fileId: file, file: file.split('/').pop(), ...aiPart });
       status('saved', 'Saved in browser');
       if (typeof checkGitStatus === 'function') checkGitStatus();
-    }).catch(() => {});
+      return true;
+    }).catch(() => false);
   }
+  window.flushCollabLocal = saveLocalNow;
   function scheduleLocalSave() {
     clearTimeout(saveTimer);
     status('saving', 'Saving...');

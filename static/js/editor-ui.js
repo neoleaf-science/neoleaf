@@ -24,16 +24,17 @@ function switchTab(tab) {
   updatePdfEmpty();
   const pdfFrame = document.getElementById('pdf-viewer');
   if (pdfFrame) pdfFrame.style.display = tab === 'pdf' ? (pdfFrame.dataset.ready ? 'flex' : 'block') : 'none';
-  [['logs-container', 'logs', 'block'], ['comments-container', 'comments', 'block'], ['search-container', 'search', 'block'], ['refs-container', 'refs', 'block'], ['map-container', 'map', 'flex'], ['preview-container', 'preview', 'flex'], ['ai-container', 'ai', 'block']].forEach(([id, k, disp]) => {
+  [['logs-container', 'logs', 'block'], ['comments-container', 'comments', 'block'], ['search-container', 'search', 'block'], ['grammar-container', 'grammar', 'block'], ['refs-container', 'refs', 'block'], ['map-container', 'map', 'flex'], ['preview-container', 'preview', 'flex'], ['ai-container', 'ai', 'block']].forEach(([id, k, disp]) => {
     const el = document.getElementById(id);
     if (el) el.style.display = tab === k ? disp : 'none';
   });
-  [['pdf', 'tab-pdf-btn'], ['comments', 'tab-comments-btn'], ['search', 'tab-search-btn'], ['refs', 'tab-refs-btn'], ['map', 'tab-map-btn'], ['preview', 'tab-preview-btn'], ['ai', 'tab-ai-btn'], ['logs', 'tab-logs-btn']].forEach(([k, id]) => {
+  [['pdf', 'tab-pdf-btn'], ['comments', 'tab-comments-btn'], ['search', 'tab-search-btn'], ['grammar', 'tab-grammar-btn'], ['refs', 'tab-refs-btn'], ['map', 'tab-map-btn'], ['preview', 'tab-preview-btn'], ['ai', 'tab-ai-btn'], ['logs', 'tab-logs-btn']].forEach(([k, id]) => {
     const b = document.getElementById(id);
     if (b) b.classList.toggle('active', tab === k);
   });
   if (tab === 'comments' && window.Comments) Comments.render();
   if (tab === 'search' && window.ProjectSearch) ProjectSearch.focus();
+  if (tab === 'grammar' && window.GrammarCheck && GrammarCheck.openTab) GrammarCheck.openTab();
   if (tab === 'refs' && window.References) References.focus();
   if (tab === 'map' && window.Mindmap) Mindmap.render();
   if (tab === 'ai' && window.AISettings) AISettings.show();

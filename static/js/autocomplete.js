@@ -195,7 +195,7 @@
   }
 
   function cleanTex(v) {
-    return String(v || '').replace(/\\[a-zA-Z]+\s*/g, ' ').replace(/[{}\\]/g, '').replace(/\s+/g, ' ').trim();
+    return String(v || '').replace(/\\(LaTeX|TeX|BibTeX|XeTeX|LuaTeX)(?![A-Za-z])/g, '$1').replace(/\\[a-zA-Z]+\s*/g, ' ').replace(/[{}\\]/g, '').replace(/\s+/g, ' ').trim();
   }
 
   function parseBib(path, text) {
@@ -416,6 +416,7 @@
     const reveal = () => {
       if (!editor) return;
       const n = Math.min(Math.max(1, line || 1), editor.getModel().getLineCount());
+      if (window.VisualEditor && VisualEditor.isActive() && VisualEditor.revealLine(n)) return;
       editor.revealLineInCenter(n);
       editor.setPosition({ lineNumber: n, column: 1 });
       editor.focus();

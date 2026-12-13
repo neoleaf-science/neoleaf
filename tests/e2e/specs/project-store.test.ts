@@ -21,13 +21,21 @@ describe('project data only in the browser (.neoleaf/)', () => {
   afterAll(async () => { await s.context.close(); });
 
   test('config: saved in .neoleaf/config.json of the local clone', async () => {
+    const defaults = await call(`Project.config.get()`);
+    expect(defaults.config.autoSync).toBe(true);
+    expect(defaults.config.autoSyncInterval).toBe(5);
     expect((await call(`Project.config.save({ mainFile: 'main.tex', engine: 'wasm-xelatex', autoInstall: false, autoSync: true, autoSyncInterval: 7, scope: 'project' })`)).success).toBe(true);
     const d = await call(`Project.config.get()`);
     expect(d.config.engine).toBe('wasm-xelatex');
     expect(d.config.autoInstall).toBe(false);
+    expect(d.config.autoSync).toBe(true);
     expect(d.config.autoSyncInterval).toBe(7);
     expect(d.texFiles).toContain('main.tex');
-    expect(await git(`BrowserGit.readFile('.neoleaf/config.json')`)).toContain('wasm-xelatex');
+    const storedConfig = await git(`BrowserGit.readFile('.neoleaf/config.json')`);
+    expect(storedConfig).toContain('wasm-xelatex');
+    expect(storedConfig).not.toContain('autoSync');
+    const syncKey = await git(`'neoleaf.autoSync.v1.' + encodeURIComponent(currentUser.provider || 'github') + '.' + encodeURIComponent(String(currentUser.id || currentUser.login || 'anonymous')) + '.' + encodeURIComponent(projectId)`);
+    expect(await s.page.evaluate(key => localStorage.getItem(key), syncKey)).toContain('"autoSync":true');
     expect(await fails(`Project.config.save({ mainFile: '../x.tex', engine: 'wasm-xelatex', scope: 'project' })`)).toContain('Invalid main file');
     await call(`Project.config.save({ mainFile: 'main.tex', engine: 'wasm-texlive', autoInstall: true, scope: 'project' })`);
   });

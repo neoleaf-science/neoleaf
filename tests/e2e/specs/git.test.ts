@@ -84,12 +84,10 @@ describe('Git: automatic pull and pull/push review', () => {
     await a.page.click('#git-pull-modal button:has-text("Cancel")');
   });
 
-  test('on opening the project, what arrived on GitHub is pulled automatically and announced', async () => {
+  test('on opening the project, what arrived on GitHub is pulled automatically', async () => {
     const m1 = `% auto-pull-1-${stamp}`;
     await openProject(a.page);
     await poll(() => bibText(a), t => t.includes(m1), 20000);
-    await a.page.waitForSelector('#gr-toast', { state: 'visible' });
-    expect(await a.page.textContent('#gr-toast')).toContain('Updated from GitHub');
   });
 
   test('news in a file you also changed: does not pull, warns; the push modal shows what goes up', async () => {
@@ -114,6 +112,108 @@ describe('Git: automatic pull and pull/push review', () => {
     await a.page.click('#git-pull-btn');
     await poll(() => a.page.textContent('#git-pull-warn'), t => !!t && t.includes('references.bib'), 15000);
     expect(await a.page.textContent('#git-pull-changes')).toContain(m2);
+  });
+
+  test('line merge combines disjoint edits and marks two edits to the same line', async () => {
+    const result = await a.page.evaluate(() => {
+      const merge = (window as any).GitReview.mergeThreeWayLines;
+      return {
+        separate: merge('one\ntwo\nthree', 'ONE\ntwo\nthree', 'one\ntwo\nTHREE'),
+        overlap: merge('one\ntwo\nthree', 'one\nLOCAL\nthree', 'one\nREMOTE\nthree'),
+        identical: merge('one\ntwo\nthree', 'one\nSAME\nthree', 'one\nSAME\nthree'),
+      };
+    });
+    expect(result.separate).toEqual({ text: 'ONE\ntwo\nTHREE', conflicts: 0 });
+    expect(result.overlap.conflicts).toBe(1);
+    expect(result.overlap.text).toContain('<<<<<<< Your changes\nLOCAL\n=======\nREMOTE\n>>>>>>> Pulled changes');
+    expect(result.identical).toEqual({ text: 'one\nSAME\nthree', conflicts: 0 });
+  });
+
+  test('a push in another open editor notifies this project and pulls the new file', async () => {
+    const c = await newSession(), d = await newSession();
+    const marker = `% peer-push-notice-${stamp}`;
+    try {
+      await openProject(c.page); await openProject(d.page);
+      await Promise.all([c, d].map(x => poll(() => x.page.evaluate(() => (window as any).collabActive), v => v === true, 20000)));
+      await c.page.evaluate(() => {
+        (window as any).__peerPushReceived = false;
+        window.addEventListener('collab-git-pushed', () => { (window as any).__peerPushReceived = true; }, { once: true });
+      });
+      await d.page.evaluate(() => {
+        const original = (window as any).collabAnnounceGitPush;
+        (window as any).__pushNoticeSent = false;
+        (window as any).collabAnnounceGitPush = () => { (window as any).__pushNoticeSent = !!original(); return original; };
+      });
+      await pushFrom(d, marker);
+      await poll(() => d.page.evaluate(() => (window as any).__pushNoticeSent), v => v === true, 5000);
+      await poll(() => c.page.evaluate(() => (window as any).__peerPushReceived), v => v === true, 5000);
+      await poll(() => bibText(c), text => text.includes(marker), 20000);
+      await poll(() => c.page.textContent('#gr-toast'), text => !!text && text.includes('Updated from GitHub'), 20000);
+    } finally {
+      await c.context.close(); await d.context.close();
+    }
+  });
+
+  test('automatic sync merges different lines and keeps same-line edits for manual resolution', async () => {
+    const local = `Local title ${stamp}`;
+    const remote = `Remote title ${stamp}`;
+    const local2 = `Local conflict ${stamp}`;
+    const remote2 = `Remote conflict ${stamp}`;
+    await a.page.evaluate(() => (window as any).collabStop(true));
+    await b.page.evaluate(() => (window as any).collabStop(true));
+    await a.page.evaluate(async () => (window as any).BrowserGit.resetToRemote());
+    await b.page.evaluate(async () => (window as any).BrowserGit.pull());
+    await b.page.evaluate(async title => {
+      const bg = (window as any).BrowserGit;
+      const text = await bg.readFile('main.tex');
+      await bg.writeFile('main.tex', text.replace('\\title{My Article on NeoLeaf}', `\\title{${title}}`));
+      await bg.commit('test: remote title change');
+      await bg.push();
+    }, remote);
+    await a.page.evaluate(title => {
+      const editor = (0, eval)('editor') as any;
+      editor.setValue(editor.getValue().replace('\\section{Conclusion}', `\\section{${title}}`));
+    }, local);
+
+    await a.page.evaluate(() => (window as any).performAutoSync());
+    const after = await a.page.evaluate(async () => ({
+      editor: (0, eval)('editor.getValue()'),
+      local: await (window as any).BrowserGit.readFile('main.tex'),
+      status: await (window as any).BrowserGit.status(),
+      compare: await (window as any).BrowserGit.compare(),
+    }));
+    expect(after.editor).toContain(local);
+    expect(after.local).toContain(local);
+    expect(after.local).toContain(remote);
+    expect(after.local).not.toContain('<<<<<<< Your changes');
+    expect(after.compare.ahead).toBe(0);
+    expect(after.compare.behind).toBe(0);
+    await b.page.evaluate(async () => (window as any).BrowserGit.pull());
+
+    await b.page.evaluate(async title => {
+      const bg = (window as any).BrowserGit;
+      const text = await bg.readFile('main.tex');
+      await bg.writeFile('main.tex', text.replace(/\\title\{Remote title .*?\}/, `\\title{${title}}`));
+      await bg.commit('test: remote overlapping title');
+      await bg.push();
+    }, remote2);
+    await a.page.evaluate(title => {
+      const editor = (0, eval)('editor') as any;
+      editor.setValue(editor.getValue().replace(/\\title\{Remote title .*?\}/, `\\title{${title}}`));
+    }, local2);
+    await a.page.evaluate(() => (window as any).performAutoSync());
+    const conflicted = await a.page.evaluate(async () => ({
+      editor: (0, eval)('editor.getValue()'),
+      local: await (window as any).BrowserGit.readFile('main.tex'),
+      status: await (window as any).BrowserGit.status(),
+    }));
+    expect(conflicted.editor).toContain(local2);
+    expect(conflicted.local).toContain(local2);
+    expect(conflicted.local).toContain(remote2);
+    expect(conflicted.local).toContain('<<<<<<< Your changes');
+    expect(conflicted.local).toContain('>>>>>>> Pulled changes');
+    expect(conflicted.status.changes.some((change: any) => change.file === 'main.tex')).toBe(true);
+    expect(await a.page.evaluate(async () => (await (window as any).unresolvedGitMergeConflicts()).includes('main.tex'))).toBe(true);
   });
 });
 

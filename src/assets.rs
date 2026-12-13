@@ -96,6 +96,18 @@ pub static FILES: &[(&str, &[u8])] = &[
         include_bytes!("../static/js/math-preview.js"),
     ),
     (
+        "js/visual-parser.js",
+        include_bytes!("../static/js/visual-parser.js"),
+    ),
+    (
+        "js/visual-figure-preview.js",
+        include_bytes!("../static/js/visual-figure-preview.js"),
+    ),
+    (
+        "js/visual-editor.js",
+        include_bytes!("../static/js/visual-editor.js"),
+    ),
+    (
         "js/submission.js",
         include_bytes!("../static/js/submission.js"),
     ),
@@ -311,6 +323,14 @@ pub static FILES: &[(&str, &[u8])] = &[
     (
         "js/spellcheck-worker.js",
         include_bytes!("../static/js/spellcheck-worker.js"),
+    ),
+    (
+        "js/grammarcheck.js",
+        include_bytes!("../static/js/grammarcheck.js"),
+    ),
+    (
+        "js/harper-worker.js",
+        include_bytes!("../static/js/harper-worker.js"),
     ),
     (
         "js/splitters.js",

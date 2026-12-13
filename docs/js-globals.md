@@ -59,7 +59,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.LD` | window | comments.js, editor-core.js, file-tree-ops.js, git-conflicts.js, history.js, latex-language.js, math-preview.js, pdf-view.js, project-build.js, project-tools.js, references.js |
+| `window.LD` | window | comments.js, editor-core.js, file-tree-ops.js, git-conflicts.js, history.js, latex-language.js, math-preview.js, pdf-view.js, project-build.js, project-tools.js, references.js, visual-editor.js |
 
 ## `badness-worker.js`
 
@@ -69,7 +69,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `handle` | function | spellcheck-worker.js, splitters.js |
 | `query` | variable | ref-sources.js, typst-worker.js |
 | `ready` | variable | csv-preview.js, md-preview.js, mermaid-preview.js, notebook-frame.js, project-store.js, py-runner.js |
-| `queue` | variable | notebook-frame.js, project-store-texmf.js, spellcheck-worker.js, submission.js, typst-worker.js |
+| `queue` | variable | git-review.js, notebook-frame.js, project-store-texmf.js, spellcheck-worker.js, submission.js, typst-worker.js, visual-figure-preview.js |
 
 ## `badness.js`
 
@@ -107,7 +107,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.BrowserGit` | window | ai-tools.js, ci-workflow.js, collab.js, editor-core.js, editor-toolbar.js, file-tree-ops.js, file-tree.js, git-blame.js, git-conflicts.js, git-review-modals.js, git-review-open.js, git-review.js, git-status.js, git-sync.js, history.js, md-preview.js, mindmap.js, notebook.js, project-build.js, project-store-build.js, project-store-texmf.js, project-store.js, project-tools.js, py-ui.js, references.js, spellcheck.js, storage-manager.js, submission.js |
+| `window.BrowserGit` | window | ai-tools.js, ci-workflow.js, collab.js, editor-core.js, editor-toolbar.js, file-tree-ops.js, file-tree.js, git-blame.js, git-conflicts.js, git-review-modals.js, git-review-open.js, git-review.js, git-status.js, git-sync.js, history.js, md-preview.js, mindmap.js, notebook.js, project-build.js, project-store-build.js, project-store-texmf.js, project-store.js, project-tools.js, py-ui.js, references.js, spellcheck.js, storage-manager.js, submission.js, visual-editor.js |
 | `window.CloneError` | window | (only itself) |
 | `window.__BG` | window | browser-git-compare.js, browser-git-sync.js, ci-workflow.js |
 
@@ -126,9 +126,11 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | Name | Kind | Used by |
 |---|---|---|
 | `window.collabActive` | window | (only itself) |
+| `window.collabAnnounceGitPush` | window | (only itself) |
 | `window.collabLockRefresh` | window | (only itself) |
 | `window.collabStart` | window | editor-core.js, file-tree-ops.js |
 | `window.collabStop` | window | file-tree-ops.js, git-review-modals.js |
+| `window.flushCollabLocal` | window | (only itself) |
 
 ## `comments.js`
 
@@ -155,7 +157,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | Name | Kind | Used by |
 |---|---|---|
 | `wasmBuildState` | function | (only itself) |
-| `pdfMapPrefix` | function | (only itself) |
+| `pdfMapPrefix` | function | visual-figure-preview.js |
 | `wasmRunPass` | function | (only itself) |
 | `wasmBibtexStep` | function | (only itself) |
 | `wasmBiberStep` | function | (only itself) |
@@ -237,8 +239,8 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `showImportNote` | function | (only itself) |
 | `initLatexEditor` | function | (only itself) |
 | `saveCurrentFile` | function | file-tree-ops.js, git-review-modals.js, git-status.js, git-sync.js, pdf-panel.js, references.js, search.js |
-| `editor` | variable | ai-chat.js, ai-tools.js, autocomplete.js, badness.js, bib-complete.js, collab.js, comments.js, csv-preview.js, editor-toolbar.js, file-tree-ops.js, git-blame.js, git-conflicts.js, git-review-open.js, git-status.js, history.js, math-preview.js, md-preview.js, mermaid-preview.js, outline.js, package-install.js, pdf-panel.js, pdf-view.js, project-build.js, project-store-build.js, project-store.js, project-tools.js, py-ui.js, references.js, search.js, spellcheck.js, submission.js, tabs.js |
-| `currentFileId` | variable | ai-chat.js, ai-tools.js, autocomplete.js, badness.js, comments.js, compile-pdflatex.js, compile-typst.js, editor-toolbar.js, file-tree-ops.js, file-tree.js, git-blame.js, git-conflicts.js, git-review-modals.js, git-review-open.js, git-review.js, git-status.js, history.js, md-preview.js, mermaid-preview.js, outline.js, pdf-panel.js, pdf-view.js, project-build.js, project-store-build.js, project-store.js, project-tools.js, py-ui.js, references.js, search.js, submission.js, tabs.js |
+| `editor` | variable | ai-chat.js, ai-tools.js, autocomplete.js, badness.js, bib-complete.js, collab.js, comments.js, csv-preview.js, editor-toolbar.js, file-tree-ops.js, git-blame.js, git-conflicts.js, git-review-open.js, git-status.js, grammarcheck.js, history.js, math-preview.js, md-preview.js, mermaid-preview.js, outline.js, package-install.js, pdf-panel.js, pdf-view.js, project-build.js, project-store-build.js, project-store.js, project-tools.js, py-ui.js, references.js, search.js, spellcheck.js, submission.js, tabs.js, visual-editor.js |
+| `currentFileId` | variable | ai-chat.js, ai-tools.js, autocomplete.js, badness.js, comments.js, compile-pdflatex.js, compile-typst.js, editor-toolbar.js, file-tree-ops.js, file-tree.js, git-blame.js, git-conflicts.js, git-review-modals.js, git-review-open.js, git-review.js, git-status.js, grammarcheck.js, history.js, md-preview.js, mermaid-preview.js, outline.js, pdf-panel.js, pdf-view.js, project-build.js, project-store-build.js, project-store.js, project-tools.js, py-ui.js, references.js, search.js, submission.js, tabs.js, visual-editor.js |
 | `isDirty` | variable | collab.js, export-menu.js, git-conflicts.js, git-review-modals.js, git-review-open.js, git-review.js, git-status.js, git-sync.js, pdf-panel.js |
 | `saveTimeout` | variable | collab.js |
 
@@ -248,7 +250,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.EditorToolbar` | window | (only itself) |
+| `window.EditorToolbar` | window | visual-editor.js |
 
 ## `editor-ui.js`
 
@@ -256,7 +258,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 |---|---|---|
 | `updateStatus` | function | agent.js, badness.js, bib-complete.js, collab.js, compile-lualatex.js, compile-pdflatex.js, compile-typst.js, compile-xelatex.js, editor-core.js, file-tree-ops.js, font-packs.js, git-conflicts.js, git-review-open.js, git-status.js, git-sync.js, math-preview.js, package-install.js, pdf-panel.js, project-build.js, submission.js |
 | `updateDocumentOutline` | function | editor-core.js |
-| `switchTab` | function | ai-chat.js, comments.js, compile-lualatex.js, compile-typst.js, compile-xelatex.js, md-preview.js, pdf-panel.js, pdf-view.js, project-build.js, py-ui.js, references.js, search.js |
+| `switchTab` | function | ai-chat.js, comments.js, compile-lualatex.js, compile-typst.js, compile-xelatex.js, md-preview.js, pdf-panel.js, pdf-view.js, project-build.js, py-ui.js, references.js, search.js, visual-editor.js |
 | `escapeHtml` | function | git-review.js |
 | `editProjectTitle` | function | (only itself) |
 
@@ -274,7 +276,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.FT` | window | autocomplete.js, comments.js, compile-pdflatex.js, editor-core.js, editor-toolbar.js, file-tree-ops.js, git-conflicts.js, git-review-open.js, git-status.js, md-preview.js, notebook.js, outline.js, pdf-view.js, project-build.js, py-ui.js, references.js, search.js, tabs.js |
+| `window.FT` | window | autocomplete.js, comments.js, compile-pdflatex.js, editor-core.js, editor-toolbar.js, file-tree-ops.js, git-conflicts.js, git-review-open.js, git-status.js, grammarcheck.js, md-preview.js, notebook.js, outline.js, pdf-view.js, project-build.js, py-ui.js, references.js, search.js, tabs.js, visual-editor.js |
 | `window.__FT` | window | file-tree-dnd.js, file-tree-menu.js, file-tree-ops.js |
 
 ## `font-packs.js`
@@ -284,7 +286,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `fetchRetry` | function | (only itself) |
 | `loadFontManifest` | function | package-install.js |
 | `detectFamilies` | function | (only itself) |
-| `familiesFor` | function | compile-pdflatex.js |
+| `familiesFor` | function | compile-pdflatex.js, visual-figure-preview.js |
 | `familiesFromLog` | function | (only itself) |
 | `learnFamilies` | function | package-install.js |
 | `gunzip` | function | (only itself) |
@@ -292,7 +294,8 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `getCachedBundleBlob` | function | (only itself) |
 | `setCachedBundleBlob` | function | (only itself) |
 | `composeBundle` | function | (only itself) |
-| `getTexliveEngine` | function | compile-pdflatex.js |
+| `getTexliveEngine` | function | compile-pdflatex.js, visual-figure-preview.js |
+| `createTexliveEngine` | function | (only itself) |
 | `warmUpEngine` | function | editor-core.js |
 | `texliveEngine` | variable | (only itself) |
 | `isTexliveLoading` | variable | (only itself) |
@@ -306,6 +309,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `forceLmodern` | variable | compile-pdflatex.js, package-install.js |
 | `FONT_ERR_RE` | variable | package-install.js |
 | `BUNDLE_CACHE_NAME` | variable | (only itself) |
+| `engineLock` | variable | (only itself) |
 | `warmedUp` | variable | (only itself) |
 
 ## `git-blame.js`
@@ -378,6 +382,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `window.requestPersistence` | window | editor-core.js |
 | `window.showCloneError` | window | editor-core.js |
 | `window.showCloneProgress` | window | editor-core.js |
+| `window.unresolvedGitMergeConflicts` | window | (only itself) |
 | `window.updateUnsentNotice` | window | git-status.js |
 
 ## `git-review.js`
@@ -386,7 +391,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.GitReview` | window | browser-git-compare.js |
+| `window.GitReview` | window | browser-git-compare.js, git-review-open.js |
 | `window.__GR` | window | (only itself) |
 | `window.neoToast` | window | editor-ui.js, git-review-modals.js, git-review-open.js |
 
@@ -412,11 +417,34 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `window.initAutoSync` | window | editor-core.js |
 | `window.performAutoSync` | window | (only itself) |
 | `window.syncPullPush` | window | editor-core.js |
+| `withAutoSyncTabLock` | function | (only itself) |
 | `performAutoSync` | function | (only itself) |
 | `initAutoSync` | function | editor-core.js |
 | `syncPullPush` | function | editor-core.js |
 | `isAutoSyncing` | variable | (only itself) |
 | `autoSyncTimer` | variable | (only itself) |
+| `autoSyncPending` | variable | (only itself) |
+
+## `grammarcheck.js`
+
+Wrapped in an IIFE: it only exposes the `window.*` names below.
+
+| Name | Kind | Used by |
+|---|---|---|
+| `window.GrammarCheck` | window | editor-ui.js |
+
+## `harper-worker.js`
+
+| Name | Kind | Used by |
+|---|---|---|
+| `assetQuery` | function | (only itself) |
+| `ptLinterFor` | function | (only itself) |
+| `lintPortuguese` | function | (only itself) |
+| `PT_BASE` | variable | (only itself) |
+| `linter` | variable | (only itself) |
+| `ptModule` | variable | (only itself) |
+| `ptLinter` | variable | (only itself) |
+| `ptDialectLoaded` | variable | (only itself) |
 
 ## `history.js`
 
@@ -446,8 +474,8 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.LDI18n` | window | comments.js, history.js, pdf-panel.js, project-tools.js, spellcheck.js |
-| `window.T` | window | agent.js, ai-chat.js, ai-providers.js, ai-settings.js, ai-webmcp.js, autocomplete.js, badness.js, bib-complete.js, browser-git-compare.js, browser-git.js, ci-workflow.js, collab.js, comments.js, compile-lualatex.js, compile-pdflatex.js, compile-typst.js, compile-xelatex.js, editor-core.js, editor-ui.js, export-menu.js, file-tree-menu.js, file-tree-ops.js, git-blame.js, git-conflicts.js, git-review.js, git-status.js, history.js, latex-language.js, mascot.js, math-preview.js, mindmap.js, outline.js, package-install.js, pdf-panel.js, pdf-view.js, project-build.js, project-import.js, project-tools.js, py-ui.js, references.js, search.js, share.js, storage-manager.js, submission.js, theme.js, typst-language.js |
+| `window.LDI18n` | window | comments.js, grammarcheck.js, history.js, pdf-panel.js, project-tools.js, spellcheck.js |
+| `window.T` | window | agent.js, ai-chat.js, ai-providers.js, ai-settings.js, ai-webmcp.js, autocomplete.js, badness.js, bib-complete.js, browser-git-compare.js, browser-git.js, ci-workflow.js, collab.js, comments.js, compile-lualatex.js, compile-pdflatex.js, compile-typst.js, compile-xelatex.js, editor-core.js, editor-ui.js, export-menu.js, file-tree-menu.js, file-tree-ops.js, git-blame.js, git-conflicts.js, git-review.js, git-status.js, git-sync.js, history.js, latex-language.js, mascot.js, math-preview.js, mindmap.js, outline.js, package-install.js, pdf-panel.js, pdf-view.js, project-build.js, project-import.js, project-tools.js, py-ui.js, references.js, search.js, share.js, storage-manager.js, submission.js, theme.js, typst-language.js, visual-editor.js, visual-figure-preview.js |
 | `window.alert` | window | ai-chat.js, ai-settings.js, comments.js, editor-ui.js, export-menu.js, file-tree-menu.js, file-tree-ops.js, git-status.js, mermaid-preview.js, pdf-panel.js, project-tools.js, storage-manager.js, submission.js |
 | `window.confirm` | window | comments.js, editor-ui.js, file-tree-ops.js, git-conflicts.js, history.js, notebook.js, project-tools.js, py-ui.js, search.js, share.js |
 | `window.prompt` | window | agent.js, ai-chat.js, editor-ui.js, notebook-frame.js, notebook.js |
@@ -458,13 +486,13 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.LD` | window | autocomplete.js, comments.js, editor-core.js, file-tree-ops.js, git-conflicts.js, history.js, math-preview.js, pdf-view.js, project-build.js, project-tools.js, references.js |
+| `window.LD` | window | autocomplete.js, comments.js, editor-core.js, file-tree-ops.js, git-conflicts.js, history.js, math-preview.js, pdf-view.js, project-build.js, project-tools.js, references.js, visual-editor.js |
 
 ## `math-preview.js`
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.MathPreview` | window | (only itself) |
+| `window.MathPreview` | window | visual-editor.js |
 | `window.define` | window | context-language.js |
 | `MATHPREV_QUERY` | variable | (only itself) |
 
@@ -513,8 +541,8 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | Name | Kind | Used by |
 |---|---|---|
 | `fontCandidates` | function | (only itself) |
-| `missingFromLog` | function | (only itself) |
-| `importQuiet` | function | compile-lualatex.js, compile-xelatex.js |
+| `missingFromLog` | function | visual-figure-preview.js |
+| `importQuiet` | function | compile-lualatex.js, compile-xelatex.js, visual-figure-preview.js |
 | `fontHintsFromLog` | function | agent.js |
 | `hintsFromLog` | function | compile-lualatex.js, compile-xelatex.js |
 | `declaredSignature` | function | (only itself) |
@@ -534,7 +562,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `updatePdfEmpty` | function | compile-lualatex.js, compile-typst.js, compile-xelatex.js, editor-ui.js, project-build.js |
 | `fmtPdfDate` | function | (only itself) |
 | `setPdfInfo` | function | (only itself) |
-| `markPdfStale` | function | (only itself) |
+| `markPdfStale` | function | visual-editor.js |
 | `hookPdfStale` | function | editor-core.js |
 | `loadLastPdf` | function | editor-core.js |
 | `base64ToBytes` | function | agent.js |
@@ -574,7 +602,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `setBibKeysFromFiles` | function | (only itself) |
 | `gatherFromBrowserGit` | function | (only itself) |
 | `gatherFromBundle` | function | (only itself) |
-| `gatherProject` | function | agent.js, compile-lualatex.js, compile-pdflatex.js, compile-typst.js, compile-xelatex.js |
+| `gatherProject` | function | agent.js, compile-lualatex.js, compile-pdflatex.js, compile-typst.js, compile-xelatex.js, visual-figure-preview.js |
 | `stopwatch` | function | compile-lualatex.js, compile-pdflatex.js, compile-typst.js, compile-xelatex.js |
 | `showPreview` | function | compile-pdflatex.js |
 | `rememberTexts` | function | compile-lualatex.js, compile-pdflatex.js, compile-xelatex.js, font-packs.js |
@@ -587,11 +615,11 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `auxStable` | function | compile-pdflatex.js |
 | `hashFiles` | function | compile-pdflatex.js |
 | `citeKeyOf` | function | compile-pdflatex.js |
-| `outputGet` | function | bibliography.js, compile-pdflatex.js |
+| `outputGet` | function | bibliography.js, compile-pdflatex.js, visual-figure-preview.js |
 | `outputEntries` | function | compile-pdflatex.js |
 | `texmfCache` | variable | (only itself) |
 | `assetCache` | variable | (only itself) |
-| `projectConfig` | variable | agent.js, ci-workflow.js, compile-lualatex.js, compile-typst.js, compile-xelatex.js, editor-core.js, export-menu.js, file-tree-ops.js, git-sync.js, package-install.js, pdf-panel.js, pdf-view.js, project-tools.js, submission.js |
+| `projectConfig` | variable | agent.js, ci-workflow.js, compile-lualatex.js, compile-typst.js, compile-xelatex.js, editor-core.js, export-menu.js, file-tree-ops.js, git-sync.js, package-install.js, pdf-panel.js, pdf-view.js, project-store.js, project-tools.js, submission.js, visual-editor.js, visual-figure-preview.js |
 | `lastBuild` | variable | compile-pdflatex.js |
 | `forceCleanBuild` | variable | compile-pdflatex.js, pdf-panel.js |
 | `knownTexts` | variable | (only itself) |
@@ -618,7 +646,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.Project` | window | ai-chat.js, ai-settings.js, ai-tools.js, autocomplete.js, badness.js, collab.js, comments.js, editor-core.js, editor-toolbar.js, export-menu.js, font-packs.js, git-review-open.js, git-status.js, mindmap.js, outline.js, package-install.js, pdf-panel.js, pdf-view.js, project-build.js, project-tools.js, references.js, search.js, spellcheck.js, submission.js |
+| `window.Project` | window | ai-chat.js, ai-settings.js, ai-tools.js, autocomplete.js, badness.js, collab.js, comments.js, editor-core.js, editor-toolbar.js, export-menu.js, font-packs.js, git-review-open.js, git-status.js, grammarcheck.js, mindmap.js, outline.js, package-install.js, pdf-panel.js, pdf-view.js, project-build.js, project-tools.js, references.js, search.js, spellcheck.js, submission.js, visual-editor.js |
 | `window.__PS` | window | ai-tools.js |
 
 ## `project-tools.js`
@@ -685,13 +713,13 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.fetch` | window | agent.js, ai-providers.js, browser-git-compare.js, browser-git.js, csv-preview.js, editor-ui.js, export-menu.js, font-packs.js, git-review.js, git-status.js, md-preview.js, mermaid-preview.js, notebook.js, pdf-view.js, project-import.js, project-store-texmf.js, py-runner.js, ref-sources.js, share.js, spellcheck-worker.js, typst-worker.js |
+| `window.fetch` | window | agent.js, ai-providers.js, browser-git-compare.js, browser-git.js, csv-preview.js, editor-ui.js, export-menu.js, font-packs.js, git-review.js, git-status.js, harper-worker.js, md-preview.js, mermaid-preview.js, notebook.js, pdf-view.js, project-import.js, project-store-texmf.js, py-runner.js, ref-sources.js, share.js, spellcheck-worker.js, typst-worker.js |
 
 ## `share.js`
 
 | Name | Kind | Used by |
 |---|---|---|
-| `h` | function | ai-chat.js, ai-settings.js, ai-webmcp.js, collab.js, comments.js, csv-preview.js, editor-toolbar.js, export-menu.js, file-tree-menu.js, file-tree-ops.js, file-tree.js, git-blame.js, git-review-open.js, git-status.js, history.js, mermaid-preview.js, mindmap.js, notebook.js, outline.js, package-install.js, pdf-view.js, project-build.js, project-store.js, project-tools.js, py-runner.js, py-ui.js, ref-sources.js, references.js, search.js, splitters.js, synctex.js, tabs.js |
+| `h` | function | ai-chat.js, ai-settings.js, ai-webmcp.js, collab.js, comments.js, csv-preview.js, editor-toolbar.js, export-menu.js, file-tree-menu.js, file-tree-ops.js, file-tree.js, git-blame.js, git-review-open.js, git-review.js, git-status.js, history.js, mermaid-preview.js, mindmap.js, notebook.js, outline.js, package-install.js, pdf-view.js, project-build.js, project-store.js, project-tools.js, py-runner.js, py-ui.js, ref-sources.js, references.js, search.js, splitters.js, synctex.js, tabs.js, visual-editor.js |
 | `avatarFor` | function | (only itself) |
 | `showShareError` | function | (only itself) |
 | `openShare` | function | (only itself) |
@@ -722,7 +750,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `mounted` | variable | (only itself) |
 | `currentLang` | variable | (only itself) |
 | `personal` | variable | (only itself) |
-| `queue` | variable | badness-worker.js, notebook-frame.js, project-store-texmf.js, submission.js, typst-worker.js |
+| `queue` | variable | badness-worker.js, git-review.js, notebook-frame.js, project-store-texmf.js, submission.js, typst-worker.js, visual-figure-preview.js |
 
 ## `spellcheck.js`
 
@@ -730,7 +758,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.SpellCheck` | window | project-tools.js |
+| `window.SpellCheck` | window | grammarcheck.js, project-tools.js |
 
 ## `storage-manager.js`
 
@@ -764,7 +792,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 
 | Name | Kind | Used by |
 |---|---|---|
-| `window.Tabs` | window | autocomplete.js, file-tree-ops.js, file-tree.js, references.js, search.js |
+| `window.Tabs` | window | autocomplete.js, file-tree-ops.js, file-tree.js, grammarcheck.js, references.js, search.js |
 
 ## `theme.js`
 
@@ -790,7 +818,7 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `verified` | function | spellcheck-worker.js |
 | `externalFont` | function | (only itself) |
 | `prepare` | function | (only itself) |
-| `position` | function | autocomplete.js, context-language.js, csv-preview.js, git-review.js, latex-language.js, math-preview.js, notebook.js, typst-language.js |
+| `position` | function | autocomplete.js, context-language.js, csv-preview.js, git-review.js, grammarcheck.js, latex-language.js, math-preview.js, notebook.js, typst-language.js |
 | `compile` | function | ci-workflow.js, py-runner.js |
 | `VERSION` | variable | i18n.js |
 | `query` | variable | badness-worker.js, ref-sources.js |
@@ -798,9 +826,33 @@ Wrapped in an IIFE: it only exposes the `window.*` names below.
 | `PDF` | variable | (only itself) |
 | `EXTERNAL_FONT` | variable | (only itself) |
 | `FONT_CACHE` | variable | (only itself) |
-| `snippet` | variable | editor-toolbar.js |
+| `snippet` | variable | editor-toolbar.js, grammarcheck.js |
 | `setup` | variable | context-language.js |
-| `queue` | variable | badness-worker.js, notebook-frame.js, project-store-texmf.js, spellcheck-worker.js, submission.js |
+| `queue` | variable | badness-worker.js, git-review.js, notebook-frame.js, project-store-texmf.js, spellcheck-worker.js, submission.js, visual-figure-preview.js |
+
+## `visual-editor.js`
+
+Wrapped in an IIFE: it only exposes the `window.*` names below.
+
+| Name | Kind | Used by |
+|---|---|---|
+| `window.VisualEditor` | window | autocomplete.js, outline.js, pdf-panel.js |
+
+## `visual-figure-preview.js`
+
+Wrapped in an IIFE: it only exposes the `window.*` names below.
+
+| Name | Kind | Used by |
+|---|---|---|
+| `window.VisualFigurePreview` | window | (only itself) |
+
+## `visual-parser.js`
+
+Wrapped in an IIFE: it only exposes the `window.*` names below.
+
+| Name | Kind | Used by |
+|---|---|---|
+| `window.VisualParser` | window | visual-editor.js |
 
 ## `zip.js`
 
